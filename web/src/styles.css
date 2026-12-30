@@ -79,7 +79,7 @@ td.wide { min-width: 220px; }
 .title h1 { margin: 0; overflow-wrap: anywhere; }
 .title button { margin-left: auto; }
 .lead { font-size: 16px; max-width: 75ch; overflow-wrap: anywhere; }
-.timeline { display: flex; flex-wrap: wrap; margin: 20px 0; }
+.timeline { display: flex; flex-wrap: wrap; row-gap: 16px; margin: 20px 0; }
 .timeline li { position: relative; padding: 14px 32px 0 0; border-top: 2px solid #a9b5b1; }
 .timeline li::before { content: ""; position: absolute; top: -6px; left: 0; width: 10px; height: 10px; border-radius: 50%; background: #7d8b87; }
 .timeline li.run::before { background: var(--blue); }

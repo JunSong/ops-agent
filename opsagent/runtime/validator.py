@@ -8,7 +8,7 @@ import hashlib
 import json
 import re
 
-from opsagent.catalog import ACTIONS, CAUSES, CONFIDENCE
+from opsagent.catalog import ACTIONS, CAUSES, CONFIDENCE, CONFIDENCE_LABEL
 from opsagent.domain import OBSERVATION_SOURCES, ValidationError
 from opsagent.runtime.parsing import require_fields, require_text
 
@@ -139,7 +139,8 @@ def build_report(
     top = hypotheses[0]
     return {
         "service": service,
-        "summary": f"{service} 最可能的原因：{top['label']}（置信度 {top['confidence']}，待人工验证）",
+        "summary": f"{service} 最可能的原因：{top['label']}"
+                   f"（置信度{CONFIDENCE_LABEL[top['confidence']]}，待人工验证）",
         "claims": claims, "hypotheses": hypotheses, "actions": actions,
         "conflicts": conflicts, "gaps": gaps, "evidence": evidence,
         "release_id": release_id,

@@ -40,3 +40,4 @@ ACTIONS = {
 }
 
 CONFIDENCE = ("low", "medium", "high")
+CONFIDENCE_LABEL = dict(zip(CONFIDENCE, ("低", "中", "高"), strict=True))

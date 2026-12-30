@@ -52,6 +52,7 @@ export async function request<T>(path: string, body?: unknown, key?: string): Pr
 export function useResource<T>(path: string, interval: number | null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState("");
+  const [denied, setDenied] = useState(false);
   const latest = useRef(0);
 
   const reload = useCallback(async () => {
@@ -62,7 +63,10 @@ export function useResource<T>(path: string, interval: number | null) {
       setData(value);
       setError("");
     } catch (reason) {
-      if (ticket === latest.current) setError((reason as Error).message);
+      if (ticket !== latest.current) return;
+      setError((reason as Error).message);
+      // 登录失效、无权限或不存在时，重试不会有不同结果，停止轮询
+      if (reason instanceof ApiError && [401, 403, 404].includes(reason.status)) setDenied(true);
     }
   }, [path]);
 
@@ -72,10 +76,10 @@ export function useResource<T>(path: string, interval: number | null) {
   }, [reload]);
 
   useEffect(() => {
-    if (interval === null) return;
+    if (interval === null || denied) return;
     const timer = setInterval(() => void reload(), interval);
     return () => clearInterval(timer);
-  }, [reload, interval]);
+  }, [reload, interval, denied]);
 
   const replace = useCallback((value: T) => {
     latest.current++;
