@@ -74,7 +74,8 @@ def load_settings() -> Settings:
         data_dir=Path(env("OPSAGENT_DATA_DIR", str(ROOT / "data"))),
         provider=provider,
         model=model,
-        base_url=env("OPENAI_BASE_URL") or None,
+        # SDK 会自动追加 /chat/completions，填写完整地址时去掉这一段
+        base_url=env("OPENAI_BASE_URL", "").rstrip("/").removesuffix("/chat/completions") or None,
         api_key=api_key,
         json_mode=env("MODEL_JSON_MODE", "1") == "1",
         input_price=Decimal(env("MODEL_INPUT_PRICE", "2")),

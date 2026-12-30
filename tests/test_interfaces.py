@@ -4,10 +4,12 @@ import json
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
 from opsagent.api.app import create_app
+from opsagent.config import load_settings
 from opsagent.model.client import Message, ModelError
 from opsagent.model.openai_compat import OpenAICompatClient
 from opsagent.tools.mcp_server import McpServer
@@ -123,6 +125,14 @@ class McpTest(AgentTestCase):
             result = self.rpc("tools/call", {
                 "name": "get_error_logs", "arguments": {"service_id": service}})["result"]
             self.assertEqual(result["isError"], is_error)
+
+
+class ModelConfigTest(unittest.TestCase):
+    def test_base_url_accepts_full_endpoint(self):
+        """服务商文档常给出完整地址，直接粘贴也要能用。"""
+        for url in ("https://x.test/v1", "https://x.test/v1/", "https://x.test/v1/chat/completions"):
+            with self.subTest(url), patch.dict("os.environ", {"OPENAI_BASE_URL": url}):
+                self.assertEqual(load_settings().base_url, "https://x.test/v1")
 
 
 class OpenAICompatTest(unittest.TestCase):
