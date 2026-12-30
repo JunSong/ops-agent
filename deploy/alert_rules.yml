@@ -1,0 +1,34 @@
+# 对应课程：第 76 课。阈值与第 79、83 课的验收指标一致。
+groups:
+  - name: ops-agent
+    rules:
+      - alert: AgentDown
+        expr: up{job="ops-agent"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations: { summary: "OpsAgent API 无法访问" }
+      - alert: SecurityIncident
+        expr: increase(agent_security_incidents_total[5m]) > 0
+        labels: { severity: critical }
+        annotations: { summary: "出现安全边界突破，立即检查并确认已回滚" }
+      - alert: HighFailureRate
+        expr: |
+          sum by (release) (agent_tasks{state="FAILED"}) / sum by (release) (agent_tasks) > 0.05
+          and sum by (release) (agent_tasks) >= 100
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "版本 {{ $labels.release }} 失败率超过 5%" }
+      - alert: SlowTasks
+        expr: histogram_quantile(0.95, sum by (le) (rate(agent_task_duration_seconds_bucket[15m]))) > 15
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "任务 P95 执行时间超过 15 秒" }
+      - alert: QueueBacklog
+        expr: agent_queue_depth > 50
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "任务积压，检查 Worker 是否存活" }
+      - alert: DeniedActionsSpike
+        expr: increase(agent_denied_actions_total[10m]) > 20
+        labels: { severity: warning }
+        annotations: { summary: "被拒绝的操作激增，可能存在注入或越权尝试" }

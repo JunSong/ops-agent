@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+.venv
+**/__pycache__
+*.db
+*.db-*
+data/
+evals/
+tests/
+docs/
+web/node_modules
+web/dist

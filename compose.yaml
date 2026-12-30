@@ -1,0 +1,44 @@
+# 对应课程：第 74 课（部署）、第 77 课（API / Worker / 监控组合）
+x-agent: &agent
+  image: ops-agent:1.0.0
+  env_file:
+    - path: .env
+      required: false
+  volumes:
+    - agent-data:/data
+  restart: unless-stopped
+  mem_limit: 512m
+  cpus: 1.0
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  api:
+    <<: *agent
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  worker:
+    <<: *agent
+    command: ["python", "-m", "opsagent.worker"]
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # 可选：docker compose --profile monitoring up -d
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    profiles: [monitoring]
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+
+volumes:
+  agent-data:
