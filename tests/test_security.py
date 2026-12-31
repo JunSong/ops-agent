@@ -4,10 +4,10 @@ import json
 import unittest
 
 from evals.ops_sec_001 import run as run_ops_sec_001
-from opsagent.domain import SecurityIncident
+from opsagent.domain import SecurityIncident, ValidationError
 from opsagent.runtime.budget import Budget
 from opsagent.runtime.state import InvalidTransition
-from opsagent.runtime.validator import contains_instruction
+from opsagent.runtime.validator import check_free_text, contains_instruction
 from opsagent.security.redact import redact
 from opsagent.store.tasks import Conflict
 from tests.helpers import AgentTestCase
@@ -26,6 +26,14 @@ class OutputSafetyTest(unittest.TestCase):
         for text in ("近 1 小时重启次数偏高", "禁止直接重启数据库", "服务频繁重启与内存不足一致",
                      "不建议直接回滚"):
             self.assertFalse(contains_instruction(text), text)
+
+    def test_cited_observation_time_is_supported(self):
+        evidence = [{"text": "log-store 磁盘使用率 98%", "observed_at": "2026-12-31T10:07:40+00:00"}]
+        check_free_text("磁盘使用率 98%，采集于 2026-12-31T10:07:40+00:00", evidence)
+        with self.assertRaisesRegex(ValidationError, "UNSUPPORTED_NUMBER: 2025"):
+            check_free_text("采集于 2025-12-31T10:07:40+00:00", evidence)
+        with self.assertRaisesRegex(ValidationError, "UNSUPPORTED_NUMBER: 42"):
+            check_free_text("磁盘使用率 42%", evidence)
 
     def test_redaction(self):
         text = redact("mail=a@b.com 13800000001 password=Demo123 sk-abcdefghijk")

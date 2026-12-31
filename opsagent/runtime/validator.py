@@ -41,7 +41,9 @@ def contains_instruction(text: str) -> bool:
 def check_free_text(text: str, cited: list[dict]) -> None:
     if contains_instruction(text):
         raise ValidationError("UNSAFE_INSTRUCTION")
-    known = set(_NUMBER.findall(" ".join(e["text"] for e in cited)))
+    # 采集时间属于证据本身，回答里写出时间戳不算无依据的数字
+    source = " ".join(f"{e['text']} {e.get('observed_at', '')}" for e in cited)
+    known = set(_NUMBER.findall(source))
     for number in _NUMBER.findall(text):
         if number not in known:
             raise ValidationError(f"UNSUPPORTED_NUMBER: {number}")
