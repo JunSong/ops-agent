@@ -7,7 +7,7 @@ import { ReportView } from "../components/ReportView";
 import { ReviewPanel } from "../components/ReviewPanel";
 import { TraceView } from "../components/TraceView";
 import { Loading, Notice, Section, StateBadge } from "../components/ui";
-import { STATE, clock, duration, isActive } from "../labels";
+import { STATE, clock, duration, failReason, isActive } from "../labels";
 import type { TaskDetail } from "../types";
 
 const CANCELLABLE = ["QUEUED", "COLLECTING", "DRAFTING", "NEEDS_INFO"];
@@ -55,7 +55,7 @@ export function TaskPage({ id }: { id: string }) {
       </ol>
 
       {task.reason && !task.report && (
-        <Notice tone={STATE[task.state].tone}>{task.reason}</Notice>
+        <Notice tone={STATE[task.state].tone}>{failReason(task.reason)}</Notice>
       )}
       <div className="columns">
         <div>

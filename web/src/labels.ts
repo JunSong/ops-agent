@@ -42,6 +42,14 @@ export const ROLE: Record<string, string> = {
 };
 export const TENANT: Record<string, string> = { a: "星云电商", b: "蓝海物流", platform: "平台" };
 
+// 模型接口类失败原因给出处理办法；其余原因（如证据不足）本身就是给人看的说明
+const MODEL_FAILURE: Record<string, string> = {
+  MODEL_INSUFFICIENT_QUOTA: "模型接口额度不足，请补充用量或更换密钥后重新提交。",
+  MODEL_AUTHENTICATION: "模型接口认证失败，请检查密钥配置。",
+  MODEL_RATE_LIMIT: "模型接口限流，多次重试后仍未恢复，请稍后重新提交。",
+};
+export const failReason = (reason: string) => MODEL_FAILURE[reason] ?? reason;
+
 export const clock = (iso: string) =>
   new Date(iso).toLocaleString("zh-CN", {
     month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",

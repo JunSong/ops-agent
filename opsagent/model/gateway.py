@@ -17,6 +17,8 @@ from opsagent.model.openai_compat import OpenAICompatClient
 from opsagent.runtime.budget import Budget
 
 MAX_RETRIES = 2
+RATE_LIMIT_RETRIES = 5  # 限流是服务端的节奏要求，比其他错误多等几次
+MAX_RETRY_WAIT_SECONDS = 30
 CALL_TIMEOUT_SECONDS = 60
 
 
@@ -40,14 +42,23 @@ class ModelGateway:
         self, purpose: str, messages: list[Message], *, task: dict, budget: Budget,
         parent: str | None = None,
     ) -> str:
-        for attempt in range(MAX_RETRIES + 1):
+        """失败时有限重试。限流优先按服务端给出的等待时间退避，总等待受任务时间预算约束。"""
+        limit = MAX_RETRIES
+        for attempt in range(RATE_LIMIT_RETRIES + 1):
             budget.check()
             try:
                 return self._call(purpose, messages, task, budget, parent)
             except ModelError as exc:
-                if not exc.retryable or attempt == MAX_RETRIES:
+                if exc.code == "RATE_LIMIT":
+                    limit = RATE_LIMIT_RETRIES
+                if not exc.retryable or attempt >= limit:
                     raise
-                delay = random.uniform(0.5, 1) * 2 ** attempt
+                if exc.retry_after is not None:
+                    delay = min(exc.retry_after, MAX_RETRY_WAIT_SECONDS)
+                elif exc.code == "RATE_LIMIT":
+                    delay = random.uniform(1, 2) * 2 ** attempt  # 2–4、4–8、8–16… 秒
+                else:
+                    delay = random.uniform(0.5, 1) * 2 ** attempt
                 if delay >= budget.remaining_time():
                     raise BudgetExceeded("TIME_LIMIT") from exc
                 time.sleep(delay)

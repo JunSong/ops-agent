@@ -10,6 +10,8 @@ from opsagent.domain import ValidationError
 
 MAX_OUTPUT_CHARS = 20_000
 _FENCE = re.compile(r"\A\s*```(?:json)?\s*\n(.*?)\n?\s*```\s*\Z", re.DOTALL)
+# 部分推理模型（如 MiniMax M2 系列）会在答案前输出思考过程
+_THINK = re.compile(r"\A\s*<think>.*?</think>", re.DOTALL)
 
 
 def _unique(pairs):
@@ -26,9 +28,10 @@ def _no_constant(name):
 
 
 def parse_object(text: str) -> dict:
-    """只接受一个 JSON 对象；唯一的容忍是整体包在一个代码围栏里。"""
+    """只接受一个 JSON 对象；只容忍开头的思考段，以及整体包在一个代码围栏里。"""
     if len(text) > MAX_OUTPUT_CHARS:
         raise ValidationError("OUTPUT_TOO_LARGE")
+    text = _THINK.sub("", text, count=1)
     fenced = _FENCE.match(text)
     try:
         value = json.loads(

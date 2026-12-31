@@ -29,8 +29,9 @@ class ModelResponse:
 
 
 class ModelError(Exception):
-    def __init__(self, code: str):
+    def __init__(self, code: str, retry_after: float | None = None):
         self.code = code
+        self.retry_after = retry_after  # 服务端要求的等待秒数，没有则为 None
         super().__init__(code)
 
     @property

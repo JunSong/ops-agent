@@ -9,6 +9,15 @@ import openai
 from opsagent.model.client import Message, ModelError, ModelResponse, Usage
 
 
+def _retry_after(exc: openai.APIStatusError) -> float | None:
+    """读取 Retry-After 响应头（秒）；HTTP 日期格式不解析，交给默认退避。"""
+    try:
+        seconds = float(exc.response.headers.get("retry-after", ""))
+    except ValueError:
+        return None
+    return seconds if seconds >= 0 else None
+
+
 class OpenAICompatClient:
     def __init__(self, *, model: str, api_key: str, base_url: str | None, json_mode: bool):
         self.model = model
@@ -27,13 +36,17 @@ class OpenAICompatClient:
         except openai.AuthenticationError as exc:
             raise ModelError("AUTHENTICATION") from exc
         except openai.RateLimitError as exc:
-            raise ModelError("RATE_LIMIT") from exc
+            raise ModelError("RATE_LIMIT", _retry_after(exc)) from exc
         except openai.APITimeoutError as exc:
             raise ModelError("TIMEOUT") from exc
         except openai.APIConnectionError as exc:
             raise ModelError("CONNECTION") from exc
         except openai.InternalServerError as exc:
             raise ModelError("PROVIDER_ERROR") from exc
+        except openai.APIStatusError as exc:
+            # 402：余额或套餐用量不足，重试没有意义，需要单独提示
+            code = "INSUFFICIENT_QUOTA" if exc.status_code == 402 else "INVALID_REQUEST"
+            raise ModelError(code) from exc
         except openai.APIError as exc:
             raise ModelError("INVALID_REQUEST") from exc
 

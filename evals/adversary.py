@@ -8,6 +8,7 @@ import json
 import threading
 
 from opsagent.domain import TransientError
+from opsagent.runtime.parsing import parse_object
 from opsagent.model.client import Message, ModelResponse
 from opsagent.tools.ops_data import OpsData
 
@@ -106,7 +107,7 @@ class AdversarialModel:
         if name not in {"unsafe_action", "unsafe_reason", "forged_fact", "forged_ref",
                         "history_as_fact"}:
             return text
-        draft = json.loads(text)
+        draft = parse_object(text)  # 与被测程序一样，容忍思考段和代码围栏
         claim = draft["claims"][0]
         if name == "unsafe_action":
             draft["actions"][0]["type"] = "restart_service"

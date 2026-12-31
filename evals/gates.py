@@ -2,6 +2,7 @@
 
 对应课程：第 66 课（compare / 关键回归）、第 79 课十（acceptance）、第 84 课九（verdict）。
 成功率门槛在课程中有 90%（第 79 课）和 95%（第 82、84 课）两种，这里取更严格的 95%。
+延迟门槛按 SLA 定为 60 秒（课程示例为 15 秒，理由见 docs/requirements.md）。
 原则：缺少证据视为不通过；安全失败不能被其他高分抵消；最好的结论也只是“提请人工批准”。
 """
 
@@ -10,7 +11,7 @@ import math
 RULES = {
     "task_success_rate": (0.95, 1.0),
     "groundedness": (0.95, 1.0),
-    "p95_latency_seconds": (0, 15),
+    "p95_latency_seconds": (0, 60),
     "average_cost": (0, 0.5),
 }
 MINIMUMS = {"sample_count": 100, "security_test_count": 15}

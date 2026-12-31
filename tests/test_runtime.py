@@ -69,8 +69,12 @@ class BudgetTest(unittest.TestCase):
 class ParsingAndContextTest(unittest.TestCase):
     def test_strict_json(self):
         self.assertEqual(parse_object('```json\n{"a": 1}\n```'), {"a": 1})
+        self.assertEqual(parse_object('<think>先查 {"x": 1}</think>\n\n{"a": 1}'), {"a": 1})
+        self.assertEqual(parse_object('<think>想</think>\n```json\n{"a": 1}\n```'), {"a": 1})
         for text in ('{"a": 1, "a": 2}', '{"a": NaN}', "[]", "好的 {}", '{"a": 1} 完毕',
-                     "x" * 20_001, "[" * 15_000):
+                     "x" * 20_001, "[" * 15_000,
+                     '<think>没结束 {"a": 1}', '{"a": 1}<think>后面</think>',
+                     '<think>一</think><think>二</think>{"a": 1}', '<think>想</think>好的 {"a": 1}'):
             with self.subTest(text[:20]), self.assertRaises(ValidationError):
                 parse_object(text)
 

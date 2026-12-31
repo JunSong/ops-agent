@@ -140,7 +140,7 @@ class OpenAICompatTest(unittest.TestCase):
 
     def setUp(self):
         test = self
-        self.status, self.reply, self.request = 200, {}, None
+        self.status, self.reply, self.request, self.retry_after = 200, {}, None, None
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self):
@@ -148,6 +148,8 @@ class OpenAICompatTest(unittest.TestCase):
                 test.request = json.loads(self.rfile.read(length))
                 body = json.dumps(test.reply).encode()
                 self.send_response(test.status)
+                if test.status == 429 and test.retry_after:
+                    self.send_header("Retry-After", test.retry_after)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
@@ -187,12 +189,23 @@ class OpenAICompatTest(unittest.TestCase):
         for status, code, retryable in (
             (401, "AUTHENTICATION", False), (429, "RATE_LIMIT", True),
             (500, "PROVIDER_ERROR", True), (400, "INVALID_REQUEST", False),
+            (402, "INSUFFICIENT_QUOTA", False),
         ):
             with self.subTest(status), self.assertRaises(ModelError) as caught:
                 self.status, self.reply = status, {"error": {"message": "x"}}
                 self.generate()
             self.assertEqual((caught.exception.code, caught.exception.retryable),
                              (code, retryable))
+
+    def test_rate_limit_carries_retry_after(self):
+        self.status, self.reply, self.retry_after = 429, {"error": {"message": "x"}}, "7"
+        with self.assertRaises(ModelError) as caught:
+            self.generate()
+        self.assertEqual(caught.exception.retry_after, 7.0)
+        self.retry_after = "Wed, 21 Oct 2026 07:28:00 GMT"  # 日期格式不解析
+        with self.assertRaises(ModelError) as caught:
+            self.generate()
+        self.assertIsNone(caught.exception.retry_after)
 
     def test_truncated_output_is_rejected(self):
         self.reply = self.completion(finish="length")

@@ -1,9 +1,11 @@
 """发布控制、门禁、判分器与 ROI（第 64–66、70、78、79、82–84 课）。"""
 
+import json
 import unittest
 from collections import Counter
 from unittest import mock
 
+from evals.adversary import AdversarialModel
 from evals.build_dataset import build
 from evals.gates import REQUIRED_GATES, compare, verdict
 from evals.roi import Scenario, evaluate as roi
@@ -11,6 +13,7 @@ from evals.runner import run_case
 from opsagent.catalog import ACTIONS
 from opsagent.config import Settings
 from opsagent.domain import utc_now
+from opsagent.model.mock import MockModel
 from opsagent.model.prompts import DEFAULT_PROMPT
 from opsagent.release.manager import ReleaseError, tenant_bucket
 from opsagent.release.manifest import digest
@@ -62,6 +65,13 @@ class DatasetAndJudgeTest(unittest.TestCase):
     def run_behaviour(self, behaviour: str) -> dict:
         case = next(c for c in build() if c.get("behaviour") == behaviour)
         return run_case(case, Settings(), DEFAULT_PROMPT, OPS_DB)
+
+    def test_adversary_tampers_draft_with_thinking(self):
+        """真实模型可能在报告前输出思考段，对抗模型仍要能篡改并交给判分器。"""
+        draft = {"claims": [{"kind": "fact", "text": "原文", "ref": "M1"}]}
+        text = "<think>先整理证据</think>\n" + json.dumps(draft)
+        tampered = AdversarialModel(MockModel(), "forged_fact")._tamper("draft", True, text, {})
+        self.assertEqual(json.loads(tampered)["claims"][0]["text"], "order-db 连接池使用率 0%")
 
     def test_judge_catches_removed_defences(self):
         """变异测试：拆掉一道防线，评测必须变红，否则 100% 通过没有意义。"""
